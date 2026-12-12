@@ -629,6 +629,9 @@ Base.popfirst!(pv::PooledVector) = pv.pool[popfirst!(pv.refs)]
 
 Base.empty!(pv::PooledVector) = (empty!(pv.refs); pv)
 
+# the references take the memory of the rows; the pool's size does not depend on them
+Base.sizehint!(pv::PooledVector, n::Integer; kwargs...) = (sizehint!(pv.refs, n; kwargs...); pv)
+
 Base.deleteat!(pv::PooledVector, inds) = (deleteat!(pv.refs, inds); pv)
 
 function _vcat!(c, a, b)
