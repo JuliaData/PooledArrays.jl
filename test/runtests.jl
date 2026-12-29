@@ -88,6 +88,28 @@ end
     resize!(px2, 100)
     @test px2 == px[1:100]
 
+    # sizehint!: memory for the references of so many rows, the same vector and values
+    ps = PooledArray(["a", "b", "a"])
+    @test sizehint!(ps, 1000) === ps
+    @test ps == ["a", "b", "a"]
+    p = pointer(ps.refs)
+    for i in 1:997
+        push!(ps, isodd(i) ? "a" : "b")
+    end
+    @test pointer(ps.refs) == p
+    @test length(ps.pool) == 2
+    if VERSION >= v"1.11"
+        # with shrink = false, a smaller hint keeps the memory reserved
+        ps = PooledArray(["a"])
+        sizehint!(ps, 1000)
+        p = pointer(ps.refs)
+        sizehint!(ps, 1; shrink = false)
+        for _ in 1:999
+            push!(ps, "a")
+        end
+        @test pointer(ps.refs) == p
+    end
+
     px3 = PooledArray(px2)
     px3[1] = 0
     @test px2 !== px3
